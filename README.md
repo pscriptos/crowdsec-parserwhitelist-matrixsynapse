@@ -1,11 +1,35 @@
-# template_repository
+# CrowdSec Parser-Whitelist für Matrix/Synapse
 
+Eine Parser-Whitelist für [CrowdSec](https://www.crowdsec.net/), die legitimen Matrix/Synapse-Traffic in NPMplus-Logs vom Parsen ausschließt. Damit wird verhindert, dass Federation- und Client-Anfragen fälschlicherweise als verdächtig eingestuft werden.
 
+## Überblick
 
+| Pfad-Muster | Beschreibung |
+|---|---|
+| `/_matrix/` | Matrix Federation & Client-Server API |
+| `/_synapse/` | Synapse Admin & interne Endpunkte |
+| `/.well-known/matrix/` | Matrix Server-Discovery |
 
-Wichtig: Link für Lizenz anpassen.
+## Schnellstart
 
+1. Datei kopieren:
+   ```bash
+   cp 01-matrix-whitelist.yaml /etc/crowdsec/parsers/s02-enrich/01-matrix-whitelist.yaml
+   ```
 
+2. CrowdSec neu starten:
+   ```bash
+   docker restart crowdsec
+   ```
+
+3. Funktion prüfen:
+   ```bash
+   docker exec crowdsec cscli metrics
+   ```
+
+Detaillierte Anleitung: [docs/installation.md](docs/installation.md)
+
+---
 
 <p align="center">
   <img src="https://assets.techniverse.net/f1/git/graphics/gray0-catonline.svg" alt="">
