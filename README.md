@@ -1,33 +1,33 @@
-# CrowdSec Parser-Whitelist für Matrix/Synapse
+# CrowdSec-Whitelist für Matrix/Synapse
 
-Eine Parser-Whitelist für [CrowdSec](https://www.crowdsec.net/), die legitimen Matrix/Synapse-Traffic in NPMplus-Logs vom Parsen ausschließt. Damit wird verhindert, dass Federation- und Client-Anfragen fälschlicherweise als verdächtig eingestuft werden.
+Zwei enge Whitelists für [CrowdSec](https://www.crowdsec.net/), die bekannte Fehlalarme durch legitimen Matrix/Synapse-Traffic verhindern, ohne Matrix pauschal freizugeben.
 
-## Überblick
+Beide Regeln sind seit Dezember 2026 offiziell im [CrowdSec Hub](https://github.com/crowdsecurity/hub/pull/1726) enthalten. Dieses Repo spiegelt den Stand aus dem Hub.
 
-| Pfad-Muster | Beschreibung |
-|---|---|
-| `/_matrix/` | Matrix Federation & Client-Server API |
-| `/_synapse/` | Synapse Admin & interne Endpunkte |
-| `/.well-known/matrix/` | Matrix Server-Discovery |
+| Regel | Typ | Verhindert |
+|---|---|---|
+| [`pscriptos/matrix-whitelist`](postoverflows/s01-whitelist/matrix-whitelist.yaml) | Postoverflow (`s01-whitelist`) | `crowdsecurity/http-probing` durch Clients und Federation (404 auf Raum-Status, Events, Dehydrated Device, 403 auf Relations) |
+| [`pscriptos/matrix-media-whitelist`](parsers/s02-enrich/matrix-media-whitelist.yaml) | Parser (`s02-enrich`) | `crowdsecurity/http-crawl-non_statics` durch Thumbnail-Bursts (Avatare und Vorschaubilder) |
+
+Freigegeben werden nur genau beschriebene Anfragen (Methode, Status und exakter Pfad). Login, `/_synapse/`, schreibende Anfragen und alles mit Scanner-Payloads im Pfad oder Query-String laufen weiter ganz normal durch alle Szenarien.
 
 ## Schnellstart
 
-1. Datei kopieren:
-   ```bash
-   cp 01-matrix-whitelist.yaml /etc/crowdsec/parsers/s02-enrich/01-matrix-whitelist.yaml
-   ```
+Ich empfehle die Installation über den Hub, dann kommen Updates automatisch mit `cscli hub upgrade`:
 
-2. CrowdSec neu starten:
-   ```bash
-   docker restart crowdsec
-   ```
+```bash
+docker exec crowdsec cscli postoverflows install pscriptos/matrix-whitelist
+docker exec crowdsec cscli parsers install pscriptos/matrix-media-whitelist
+docker kill -s HUP crowdsec
+```
 
-3. Funktion prüfen:
-   ```bash
-   docker exec crowdsec cscli metrics
-   ```
+Funktioniert mit allen HTTP-Logs, die CrowdSec mit `http_path`, `http_verb` und `http_status` versieht (z. B. Traefik, NPMplus, nginx).
 
-Detaillierte Anleitung: [docs/installation.md](docs/installation.md)
+Manuelle Installation, Prüfung und Umstieg von v1: [docs/installation.md](docs/installation.md)
+
+## Warum nicht mehr `/_matrix/` pauschal?
+
+Version 1.0.0 hat alles unter `/_matrix/`, `/_synapse/` und `/.well-known/matrix/` schon im Parser verworfen. Damit war Matrix für CrowdSec komplett unsichtbar, auch für Brute-Force auf den Login, die Admin-API oder Scanner wie `GET /_matrix/.env`. Die neuen Regeln geben nur noch frei, was nachweislich Fehlalarme ausgelöst hat.
 
 ---
 
